@@ -210,11 +210,11 @@ def _decode_image_data(
     # 16-bit encodings
     elif encoding.lower() in ["mono16", "16uc1"]:
         img16 = img_np.reshape((height, width))
-        # Handle big-endian byte order if needed
+        # frombuffer used native (little-endian) order, so swap for big-endian data
         try:
             if int(msg.get("is_bigendian", 0)) == 1:
-                img16 = img16.byteswap().newbyteorder()
-        except Exception:
+                img16 = img16.byteswap()
+        except (TypeError, ValueError, OverflowError):
             # If field missing or not int-like, proceed without swapping
             pass
 
