@@ -4,6 +4,7 @@ This module provides the FastMCP server instance and main() function.
 """
 
 import argparse
+import os
 import sys
 
 from fastmcp import FastMCP
@@ -13,11 +14,30 @@ from ros_mcp.resources import register_all_resources
 from ros_mcp.tools import register_all_tools
 from ros_mcp.utils.websocket import WebSocketManager
 
-# ROS bridge connection settings
-ROSBRIDGE_IP = "127.0.0.1"  # Default is localhost. Replace with your local IP or set using the LLM.
-ROSBRIDGE_PORT = (
-    9090  # Rosbridge default is 9090. Replace with your rosbridge port or set using the LLM.
-)
+
+def rosbridge_address() -> tuple[str, int]:
+    """
+    Return the rosbridge address the server starts with.
+
+    Defaults are localhost and the rosbridge default port. The ROSBRIDGE_IP and
+    ROSBRIDGE_PORT environment variables override them.
+
+    Returns:
+        tuple[str, int]: The rosbridge IP address and port.
+
+    Raises:
+        ValueError: If ROSBRIDGE_PORT is not an integer.
+    """
+    ip = os.getenv("ROSBRIDGE_IP", "127.0.0.1")
+    port = os.getenv("ROSBRIDGE_PORT", "9090")
+    try:
+        return ip, int(port)
+    except ValueError:
+        raise ValueError(f"ROSBRIDGE_PORT must be an integer, got {port!r}") from None
+
+
+# ROS bridge connection settings. They can also be set at runtime using the LLM.
+ROSBRIDGE_IP, ROSBRIDGE_PORT = rosbridge_address()
 
 # Initialize MCP server
 mcp = FastMCP("ros-mcp-server")
@@ -36,7 +56,11 @@ register_all_prompts(mcp)
 
 
 def parse_arguments():
-    """Parse command line arguments for MCP server configuration."""
+    """Parse command line arguments for MCP server configuration.
+
+    The MCP_TRANSPORT, MCP_HOST and MCP_PORT environment variables set the defaults;
+    command line arguments take precedence over them.
+    """
     parser = argparse.ArgumentParser(
         description="ROS MCP Server - Connect to ROS robots via MCP protocol",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -52,21 +76,21 @@ Examples:
     parser.add_argument(
         "--transport",
         choices=["stdio", "http", "streamable-http"],
-        default="stdio",
-        help="MCP transport protocol to use (default: stdio)",
+        default=os.getenv("MCP_TRANSPORT", "stdio"),
+        help="MCP transport protocol to use (default: $MCP_TRANSPORT or stdio)",
     )
 
     parser.add_argument(
         "--host",
-        default="127.0.0.1",
-        help="Host address for HTTP-based transports (default: 127.0.0.1)",
+        default=os.getenv("MCP_HOST", "127.0.0.1"),
+        help="Host address for HTTP-based transports (default: $MCP_HOST or 127.0.0.1)",
     )
 
     parser.add_argument(
         "--port",
         type=int,
-        default=9000,
-        help="Port number for HTTP-based transports (default: 9000)",
+        default=os.getenv("MCP_PORT", "9000"),
+        help="Port number for HTTP-based transports (default: $MCP_PORT or 9000)",
     )
 
     return parser.parse_args()
