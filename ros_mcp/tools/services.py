@@ -8,6 +8,21 @@ from ros_mcp.utils.rosapi_types import rosapi_service, rosapi_type
 from ros_mcp.utils.websocket import WebSocketManager
 
 
+def _service_fields(response: dict) -> dict:
+    """Return the top-level fields and their count from a rosapi details response.
+
+    rosapi lists the request or response first, followed by its nested message types.
+    A missing definition stays distinct from a defined message with zero fields.
+    """
+    values = _safe_get_values(response)
+    if not values or not values.get("typedefs"):
+        return {}
+
+    root = values["typedefs"][0]
+    fields = dict(zip(root.get("fieldnames", []), root.get("fieldtypes", [])))
+    return {"fields": fields, "field_count": len(fields)}
+
+
 def register_service_tools(
     mcp: FastMCP,
     ws_manager: WebSocketManager,
@@ -164,18 +179,7 @@ def register_service_tools(
                 "id": f"get_service_details_request_{result['type'].replace('/', '_')}",
             }
 
-            request_response = ws_manager.request(request_message)
-            request_values = _safe_get_values(request_response)
-            if request_values is not None:
-                typedefs = request_values.get("typedefs", [])
-                if typedefs:
-                    for typedef in typedefs:
-                        field_names = typedef.get("fieldnames", [])
-                        field_types = typedef.get("fieldtypes", [])
-                        fields = {}
-                        for name, ftype in zip(field_names, field_types):
-                            fields[name] = ftype
-                        result["request"] = {"fields": fields, "field_count": len(fields)}
+            result["request"] = _service_fields(ws_manager.request(request_message))
 
             # Get response details
             response_message = {
@@ -186,18 +190,7 @@ def register_service_tools(
                 "id": f"get_service_details_response_{result['type'].replace('/', '_')}",
             }
 
-            response_response = ws_manager.request(response_message)
-            response_values = _safe_get_values(response_response)
-            if response_values is not None:
-                typedefs = response_values.get("typedefs", [])
-                if typedefs:
-                    for typedef in typedefs:
-                        field_names = typedef.get("fieldnames", [])
-                        field_types = typedef.get("fieldtypes", [])
-                        fields = {}
-                        for name, ftype in zip(field_names, field_types):
-                            fields[name] = ftype
-                        result["response"] = {"fields": fields, "field_count": len(fields)}
+            result["response"] = _service_fields(ws_manager.request(response_message))
 
             # Get service providers
             provider_message = {
