@@ -23,6 +23,8 @@ The server will start listening at `http://127.0.0.1:9000/mcp`.
 
 To make it accessible from other machines on the network, use `--host 0.0.0.0`.
 
+> **⚠️ Security warning:** The HTTP transport has no authentication. Anyone who can reach the port can use every tool, including the ones that move the robot. Keep the default `127.0.0.1` unless you need remote access, and use `0.0.0.0` only on a network you trust.
+
 ## Configure Your AI Client
 
 Point your AI client to the MCP server's HTTP endpoint. The configuration varies by client, but the URL is the same:

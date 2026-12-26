@@ -6,6 +6,12 @@
 
 > **Note:** ChatGPT Desktop requires a public HTTPS URL to connect to MCP servers, so you'll need to run the MCP server in HTTP mode with an [ngrok](https://ngrok.com) tunnel. See the [HTTP transport](../http-transport.md) guide for details on the transport layer.
 
+> **⚠️ Security warning:** This setup puts the MCP server on the public internet with no authentication. Anyone who has the ngrok URL can use every tool, including publishing to `/cmd_vel`, and those calls do not go through ChatGPT's approval prompts.
+>
+> - Use it with a simulator. For a real robot, use a client that runs on your own machine or network, such as [Codex CLI](codex-cli.md) or [Claude Code](claude-code.md).
+> - Treat the ngrok URL like a password. Do not post it in issues, screenshots or videos.
+> - Stop ngrok (`Ctrl+C`) as soon as you finish. A static domain keeps the same URL every time you start it again.
+
 ## 1. Install uv
 
 [uv](https://docs.astral.sh/uv/) is needed to run the MCP server via `uvx`.
